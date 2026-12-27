@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tap Translate</string>
+    <string name="service_description">Shows a floating button. When you tap it, the app reads the Thai text on your screen and shows it in English. It reads the screen only when you tap. The text is translated on this phone and is not saved or sent anywhere.</string>
+
+    <string name="headline">Tap the button. Read it in English.</string>
+    <string name="model_title">Thai language pack</string>
+    <string name="model_missing">About 30 MB. After this it works offline.</string>
+    <string name="model_downloading">Downloading…</string>
+    <string name="model_ready">Downloaded. Works offline.</string>
+    <string name="model_failed">Download failed. Check your internet and try again.</string>
+    <string name="download">Download</string>
+    <string name="ready">Ready</string>
+    <string name="service_title">Read text on screen</string>
+    <string name="service_off">Uses Android\'s Accessibility permission to read the text on your screen, only when you tap the button. Text stays on this phone.</string>
+    <string name="service_on">Reads only when you tap. Text stays on this phone.</string>
+    <string name="allow">Allow</string>
+    <string name="restricted_help">Says “Restricted setting”? Open App info, tap ⋮ at the top right, choose “Allow restricted settings”, then come back and tap Allow.</string>
+    <string name="open_app_info">Open App info</string>
+    <string name="bubble_title">Floating button</string>
+    <string name="bubble_body">Drag it to either side of the screen. Long-press it to come back here.</string>
+    <string name="practice_title">Try it here</string>
+    <string name="practice_1">ถึงแล้วครับ รออยู่หน้าล็อบบี้</string>
+    <string name="practice_2">รบกวนลงมารับหน่อยได้ไหมครับ</string>
+    <string name="practice_3">ข้าวกะเพราหมูสับไข่ดาว 65 บาท</string>
+    <string name="bank_note">If a banking app will not open, turn this off first.</string>
+    <string name="turn_off">Turn off completely</string>
+
+    <string name="bubble_translate">Translate this screen</string>
+    <string name="bubble_hide">Hide translation</string>
+    <string name="no_thai">No Thai text found. Text inside pictures can\'t be read yet.</string>
+    <string name="need_model">Download the Thai language pack first</string>
+    <string name="translate_failed">Translation failed. Tap to try again.</string>
+</resources>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/white" android:fillViewport="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout android:id="@+id/header" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@color/marker" android:orientation="vertical" android:paddingHorizontal="22dp" android:paddingVertical="26dp">
+        <TextView android:layout_width="60dp" android:layout_height="60dp" android:background="@drawable/bubble_idle" android:gravity="center" android:importantForAccessibility="no" android:text="กA" android:textColor="@color/marker" android:textSize="21sp" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/headline" android:textColor="@color/ink" android:textSize="30sp" android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/content" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="22dp" android:paddingVertical="22dp">
+
+        <View style="@style/Rule" android:layout_width="match_parent" android:layout_height="1.5dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingVertical="18dp">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="16dp" android:orientation="vertical">
+                <TextView style="@style/RowTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/model_title" />
+                <TextView android:id="@+id/model_body" style="@style/Body" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="@string/model_missing" />
+            </LinearLayout>
+            <TextView android:id="@+id/model_state" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/ready" android:textColor="@color/ready" android:textSize="15sp" android:textStyle="bold" android:visibility="gone" /><Button android:id="@+id/model_button" style="@style/PillButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/download" />
+        </LinearLayout>
+
+        <View style="@style/Rule" android:layout_width="match_parent" android:layout_height="1.5dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingVertical="18dp">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="16dp" android:orientation="vertical">
+                <TextView style="@style/RowTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/service_title" />
+                <TextView android:id="@+id/service_body" style="@style/Body" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="@string/service_off" />
+            </LinearLayout>
+            <TextView android:id="@+id/service_state" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/ready" android:textColor="@color/ready" android:textSize="15sp" android:textStyle="bold" android:visibility="gone" /><Button android:id="@+id/service_button" style="@style/PillButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/allow" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/restricted" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="18dp">
+            <TextView style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="10dp" android:text="@string/restricted_help" />
+            <Button android:id="@+id/app_info" style="@style/PillOutline" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/open_app_info" />
+        </LinearLayout>
+
+        <View style="@style/Rule" android:layout_width="match_parent" android:layout_height="1.5dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingVertical="18dp">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="16dp" android:orientation="vertical">
+                <TextView style="@style/RowTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/bubble_title" />
+                <TextView android:id="@+id/bubble_body" style="@style/Body" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="@string/bubble_body" />
+            </LinearLayout>
+            <Switch android:id="@+id/bubble_switch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/bubble_title" android:minHeight="48dp" />
+        </LinearLayout>
+        <View style="@style/Rule" android:layout_width="match_parent" android:layout_height="1.5dp" />
+        <TextView style="@style/RowTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="@string/practice_title" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="#EDF1EF" android:paddingHorizontal="14dp" android:paddingVertical="10dp" android:text="@string/practice_1" android:textColor="@color/ink" android:textSize="16sp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="#EDF1EF" android:paddingHorizontal="14dp" android:paddingVertical="10dp" android:text="@string/practice_2" android:textColor="@color/ink" android:textSize="16sp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="#EDF1EF" android:paddingHorizontal="14dp" android:paddingVertical="10dp" android:text="@string/practice_3" android:textColor="@color/ink" android:textSize="16sp" />
+        <TextView style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:layout_marginBottom="10dp" android:text="@string/bank_note" />
+        <Button android:id="@+id/turn_off" style="@style/PillOutline" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/turn_off" />
+    </LinearLayout>
+</LinearLayout>
+</ScrollView>
