@@ -22,7 +22,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
-import android.widget.Toast
+import android.widget.TextView
 import kotlin.concurrent.thread
 import android.provider.Settings as SystemSettings
 
@@ -40,6 +40,8 @@ class AssistantService : VoiceInteractionService() {
     private var bubble: BubbleView? = null
     private var overlay: TranslationOverlay? = null
     private var panel: BubblePanel? = null
+    private var message: TextView? = null
+    private val hideMessage = Runnable { hideMessage() }
     private var state = BubbleView.State.IDLE
     private var gemini: Gemini? = null
 
@@ -82,6 +84,7 @@ class AssistantService : VoiceInteractionService() {
     private fun stop() {
         if (instance === this) instance = null
         removeViews()
+        hideMessage()
     }
 
     /** Shows or removes the button to match the setting and permission. */
@@ -104,7 +107,7 @@ class AssistantService : VoiceInteractionService() {
         if (panel != null) return closePanel()
         if (state != BubbleView.State.IDLE) return close()
         if (SecretStore.key(this) == null) {
-            toast(R.string.need_key)
+            say(R.string.need_key)
             return openApp()
         }
         takePicture()
@@ -113,6 +116,7 @@ class AssistantService : VoiceInteractionService() {
     private fun takePicture() {
         val id = ++request
         waiting = true
+        hideMessage()
         bubble?.visibility = View.INVISIBLE
         main.postDelayed({
             // Android gives no picture unless the assistant also asks for the screen's content.
@@ -180,7 +184,7 @@ class AssistantService : VoiceInteractionService() {
 
     private fun fail(message: Int) {
         close()
-        toast(message)
+        say(message)
     }
 
     private fun close() {
@@ -276,7 +280,7 @@ class AssistantService : VoiceInteractionService() {
 
     private fun turnOff() {
         Settings.setShowBubble(this, false)
-        toast(R.string.turned_off)
+        say(R.string.turned_off)
         removeViews()
     }
 
@@ -311,7 +315,32 @@ class AssistantService : VoiceInteractionService() {
         startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    private fun toast(message: Int) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    /** Android hides toasts from apps without the notification permission, so this draws its own. */
+    private fun say(message: Int) {
+        hideMessage()
+        if (!SystemSettings.canDrawOverlays(this)) return
+        val density = resources.displayMetrics.density
+        val view = TextView(this)
+        view.setText(message)
+        view.setTextColor(getColor(android.R.color.white))
+        view.textSize = 16f
+        view.setBackgroundResource(R.drawable.message)
+        view.setPadding((18 * density).toInt(), (12 * density).toInt(), (18 * density).toInt(), (12 * density).toInt())
+        view.maxWidth = metrics().widthPixels - (48 * density).toInt()
+        val params = params(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+        params.flags = params.flags or LayoutParams.FLAG_NOT_TOUCHABLE
+        params.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        params.y = (96 * density).toInt()
+        windowManager.addView(view, params)
+        this.message = view
+        main.postDelayed(hideMessage, MESSAGE_MS)
+    }
+
+    private fun hideMessage() {
+        main.removeCallbacks(hideMessage)
+        message?.let(windowManager::removeView)
+        message = null
+    }
 
     private fun bubbleSize() = (56 * resources.displayMetrics.density).toInt()
 
@@ -336,6 +365,7 @@ class AssistantService : VoiceInteractionService() {
         private const val TAG = "TapTranslate"
         private const val HIDE_BUBBLE_MS = 120L
         private const val TIMEOUT_MS = 4000L
+        private const val MESSAGE_MS = 4500L
 
         /** The running service, or null when it's off. Main thread only. */
         var instance: AssistantService? = null
