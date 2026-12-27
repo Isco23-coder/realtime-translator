@@ -12,7 +12,7 @@ object Settings {
 
     /** Whether the button is on the right, and its top as a fraction of the screen height. */
     fun bubblePosition(context: Context): Pair<Boolean, Float> =
-        prefs(context).run { getBoolean("right", true) to getFloat("y", 0.55f) }
+        prefs(context).run { getBoolean("right", true) to getFloat("y", 0.7f) }
 
     fun setBubblePosition(context: Context, right: Boolean, y: Float) =
         prefs(context).edit().putBoolean("right", right).putFloat("y", y).apply()

@@ -9,7 +9,7 @@ An Android app that translates the Thai on your screen into English with one tap
 ## How it works
 
 - An accessibility service reads the text on screen. There are no screenshots and no OCR.
-- [ML Kit](https://developers.google.com/ml-kit/language/translation) translates it on the phone. The Thai model (about 30 MB) is downloaded once from the setup screen. ML Kit may send Google usage metrics, but not the text.
+- [ML Kit](https://developers.google.com/ml-kit/language/translation) translates it on the phone. The Thai model (about 35 MB) is downloaded once from the setup screen. ML Kit may send Google usage metrics, but not the text.
 - **Battery:** it asks for no accessibility events while idle and runs no timers or background threads.
 - **Memory:** the model is loaded on tap and released after a minute without use.
 

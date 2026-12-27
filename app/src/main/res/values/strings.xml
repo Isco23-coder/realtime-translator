@@ -5,7 +5,7 @@
 
     <string name="headline">Tap the button. Read it in English.</string>
     <string name="model_title">Thai language pack</string>
-    <string name="model_missing">About 30 MB. After this it works offline.</string>
+    <string name="model_missing">About 35 MB. After this it works offline.</string>
     <string name="model_downloading">Downloading…</string>
     <string name="model_ready">Downloaded. Works offline.</string>
     <string name="model_failed">Download failed. Check your internet and try again.</string>

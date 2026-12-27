@@ -46,14 +46,15 @@ class MainActivity : Activity() {
         }
     }
 
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) refresh()
-    }
-
     override fun onResume() {
         super.onResume()
+        TranslatorService.onChange = ::refresh
         refresh()
+    }
+
+    override fun onPause() {
+        TranslatorService.onChange = null
+        super.onPause()
     }
 
     private fun refresh() {

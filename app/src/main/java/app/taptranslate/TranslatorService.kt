@@ -238,6 +238,12 @@ class TranslatorService : AccessibilityService() {
 
         /** The running service, or null when it's off. Main thread only. */
         var instance: TranslatorService? = null
-            private set
+            private set(value) {
+                field = value
+                onChange?.invoke()
+            }
+
+        /** Lets the setup screen follow [instance] while it's visible. */
+        var onChange: (() -> Unit)? = null
     }
 }

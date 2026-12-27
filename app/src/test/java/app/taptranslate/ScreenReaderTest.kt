@@ -33,6 +33,7 @@ class ScreenReaderTest {
     @Test fun detectsThai() {
         assertTrue(ThaiText.isIn("OK ครับ"))
         assertFalse(ThaiText.isIn("฿185 total"))
+        assertFalse(ThaiText.isIn("กA"))
         assertFalse(ThaiText.isIn(null))
     }
 
