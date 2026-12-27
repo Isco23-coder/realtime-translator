@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
-import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.os.Build
@@ -119,19 +118,58 @@ class AssistantService : VoiceInteractionService() {
         hideMessage()
         bubble?.visibility = View.INVISIBLE
         main.postDelayed({
+            if (id != request) return@postDelayed
+            CaptureService.instance?.let { return@postDelayed capture(it) }
             // Android gives no picture unless the assistant also asks for the screen's content.
-            if (id == request) showSession(
+            showSession(
                 Bundle(),
                 VoiceInteractionSession.SHOW_WITH_SCREENSHOT or VoiceInteractionSession.SHOW_WITH_ASSIST
             )
+            main.postDelayed({ if (id == request && waiting) askToCapture("N") }, TIMEOUT_MS)
         }, HIDE_BUBBLE_MS)
+    }
+
+    private fun capture(service: CaptureService) {
+        val id = request
+        waiting = false
+        bubble?.visibility = View.INVISIBLE
+        service.take { picture ->
+            when {
+                id != request -> picture?.recycle()
+                picture == null -> fail(R.string.capture_failed)
+                else -> {
+                    bubble?.visibility = View.VISIBLE
+                    translate(id, ScreenContent(picture, emptyList(), ""))
+                }
+            }
+        }
+    }
+
+    /** The phone doesn't let the assistant read the screen. Android's own question comes next. */
+    private fun askToCapture(why: String) {
+        Log.w(TAG, "The assistant couldn't read the screen: $why")
+        waiting = false
+        startActivity(
+            Intent(this, CaptureActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        )
+    }
+
+    fun onCaptureRefused() = close()
+
+    fun onCaptureStarted(started: Boolean) {
+        if (!started) return fail(R.string.capture_failed)
+        if (!addViews()) return
+        val id = ++request
+        bubble?.visibility = View.INVISIBLE
+        // Gives Android's question time to leave the screen.
         main.postDelayed({
-            if (id == request && waiting) fail(R.string.capture_failed)
-        }, TIMEOUT_MS)
+            if (id == request) CaptureService.instance?.let(::capture) ?: close()
+        }, HIDE_QUESTION_MS)
     }
 
     /** Also comes from the phone's assistant shortcut, even while the button is off. */
-    fun onPicture(picture: Bitmap?) {
+    fun onScreen(content: ScreenContent) {
         if (!waiting) {
             if (state != BubbleView.State.IDLE) return close()
             if (!addViews()) return openApp()
@@ -140,29 +178,35 @@ class AssistantService : VoiceInteractionService() {
         }
         waiting = false
         bubble?.visibility = View.VISIBLE
-        if (picture == null) fail(R.string.capture_failed) else translate(request, picture)
+        when {
+            content.picture != null -> translate(request, content)
+            content.texts.isNotEmpty() -> translate(request, content)
+            else -> askToCapture(content.problem)
+        }
     }
 
-    private fun translate(id: Int, picture: Bitmap) {
+    private fun translate(id: Int, content: ScreenContent) {
         val key = SecretStore.key(this)
         if (key == null) {
             fail(R.string.need_key)
             return openApp()
         }
         setState(BubbleView.State.BUSY)
-        val screen = Rect(0, 0, picture.width, picture.height)
+        val picture = content.picture
+        val screen = if (picture != null) Rect(0, 0, picture.width, picture.height)
+        else metrics().let { Rect(0, 0, it.widthPixels, it.heightPixels) }
         val gemini = Gemini(key).also { this.gemini = it }
         thread(name = "translate") {
             var message = 0
             val result = try {
-                gemini.translate(picture)
+                if (picture != null) gemini.translate(picture) else gemini.translate(content.texts, screen)
             } catch (e: Exception) {
                 // The type only: a message could contain what was on the screen.
                 Log.w(TAG, "Translation failed: ${(e as? Gemini.Failure)?.message ?: e.javaClass.name}")
                 message = message(e)
                 emptyList()
             }
-            picture.recycle()
+            picture?.recycle()
             if (message == 0 && result.isEmpty()) message = R.string.no_thai
             main.post {
                 if (id != request) return@post
@@ -280,6 +324,7 @@ class AssistantService : VoiceInteractionService() {
 
     private fun turnOff() {
         Settings.setShowBubble(this, false)
+        CaptureService.stop(this)
         say(R.string.turned_off)
         removeViews()
     }
@@ -316,12 +361,14 @@ class AssistantService : VoiceInteractionService() {
     }
 
     /** Android hides toasts from apps without the notification permission, so this draws its own. */
-    private fun say(message: Int) {
+    private fun say(message: Int) = say(getString(message))
+
+    private fun say(message: String) {
         hideMessage()
         if (!SystemSettings.canDrawOverlays(this)) return
         val density = resources.displayMetrics.density
         val view = TextView(this)
-        view.setText(message)
+        view.text = message
         view.setTextColor(getColor(android.R.color.white))
         view.textSize = 16f
         view.setBackgroundResource(R.drawable.message)
@@ -364,7 +411,8 @@ class AssistantService : VoiceInteractionService() {
     companion object {
         private const val TAG = "TapTranslate"
         private const val HIDE_BUBBLE_MS = 120L
-        private const val TIMEOUT_MS = 4000L
+        private const val TIMEOUT_MS = 5000L
+        private const val HIDE_QUESTION_MS = 700L
         private const val MESSAGE_MS = 4500L
 
         /** The running service, or null when it's off. Main thread only. */

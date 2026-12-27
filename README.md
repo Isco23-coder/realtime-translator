@@ -21,6 +21,7 @@ Every tap sends the picture of your screen to Google. On Gemini's free tier, [Go
 
 - It needs the internet, and free Gemini keys have limits per minute and per day.
 - Screens that block screenshots, such as banking apps, can't be read.
+- If a phone gives the assistant no picture, only the app's own text is sent and translated. If it gives no text either, the app asks to use Android's screen capture instead.
 - A phone has one digital assistant, so Tap Translate replaces the current one, such as Gemini or Bixby.
 - It can't listen to speech. Android requires an assistant to name a speech service, and Tap Translate's always returns an error.
 

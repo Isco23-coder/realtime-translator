@@ -42,6 +42,15 @@ class GeminiTest {
         assertEquals("abc", request.getJSONArray("input").getJSONObject(1).getString("data"))
     }
 
+    @Test fun matchesTextsById() {
+        val texts = listOf(ScreenText("หนึ่ง", Rect(0, 0, 5, 5)), ScreenText("สอง", Rect(9, 9, 20, 20)))
+        assertEquals(
+            listOf(Translated("two", Rect(9, 9, 20, 20))),
+            Gemini.parseTexts(response("""{"items":[{"id":1,"english":"two"},{"id":7,"english":"x"}]}"""), texts)
+        )
+        assertEquals(false, Gemini.request(texts).getBoolean("store"))
+    }
+
     @Test fun explainsErrors() {
         assertEquals(Gemini.Problem.BAD_KEY, Gemini.problem(400, """{"reason": "API_KEY_INVALID"}"""))
         assertEquals(Gemini.Problem.LIMIT, Gemini.problem(429, ""))
