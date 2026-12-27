@@ -26,6 +26,18 @@
     <string name="bank_note">If a banking app will not open, turn this off first.</string>
     <string name="turn_off">Turn off completely</string>
 
+    <string name="update_title">Version %1$s is ready</string>
+    <string name="update_default_notes">Improvements and fixes.</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_installing">Installing. The app will close when it\'s done.</string>
+    <string name="update_failed">Update failed. Check your internet and try again.</string>
+    <string name="update">Update</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="version_checking">Version %1$s. Checking for updates…</string>
+    <string name="version_check_failed">Version %1$s. Couldn\'t check for updates.</string>
+    <string name="version_latest">Version %1$s. Up to date.</string>
+    <string name="version_old">Version %1$s</string>
+
     <string name="bubble_translate">Translate this screen</string>
     <string name="bubble_hide">Hide translation</string>
     <string name="no_thai">No Thai text found. Text inside pictures can\'t be read yet.</string>

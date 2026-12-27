@@ -7,6 +7,14 @@
     </LinearLayout>
     <LinearLayout android:id="@+id/content" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="22dp" android:paddingVertical="22dp">
 
+        <LinearLayout android:id="@+id/update_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="22dp" android:background="#FFF3C4" android:gravity="center_vertical" android:padding="16dp" android:visibility="gone">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="16dp" android:orientation="vertical">
+                <TextView android:id="@+id/update_title" style="@style/RowTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/update_body" style="@style/Body" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" />
+            </LinearLayout>
+            <Button android:id="@+id/update_button" style="@style/PillButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/update" />
+        </LinearLayout>
+
         <View style="@style/Rule" android:layout_width="match_parent" android:layout_height="1.5dp" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingVertical="18dp">
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="16dp" android:orientation="vertical">
@@ -44,6 +52,8 @@
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="#EDF1EF" android:paddingHorizontal="14dp" android:paddingVertical="10dp" android:text="@string/practice_3" android:textColor="@color/ink" android:textSize="16sp" />
         <TextView style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:layout_marginBottom="10dp" android:text="@string/bank_note" />
         <Button android:id="@+id/turn_off" style="@style/PillOutline" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/turn_off" />
+        <TextView android:id="@+id/version" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:layout_marginBottom="10dp" android:accessibilityLiveRegion="polite" />
+        <Button android:id="@+id/check_button" style="@style/PillOutline" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/check_updates" />
     </LinearLayout>
 </LinearLayout>
 </ScrollView>

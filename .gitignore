@@ -6,3 +6,5 @@ local.properties
 .kotlin/
 *.apk
 *.jks
+*.p12
+dist/

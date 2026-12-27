@@ -3,6 +3,13 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Where the app looks for updates. Override with -PupdateUrl=… to test against a local server.
+val updateUrl = providers.gradleProperty("updateUrl")
+    .getOrElse("https://github.com/Isco23-coder/realtime-translator/releases/latest/download/")
+
+// The release key. Without it, release builds are signed with this computer's debug key.
+val releaseKey = providers.environmentVariable("SIGNING_KEYSTORE").orNull
+
 android {
     namespace = "app.taptranslate"
     compileSdk = 36
@@ -11,8 +18,11 @@ android {
         applicationId = "app.taptranslate"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // Raise both for every release. Phones update when versionCode goes up.
+        versionCode = providers.gradleProperty("versionCode").getOrElse("2").toInt()
+        versionName = providers.gradleProperty("versionName").getOrElse("0.2.0")
+        buildConfigField("String", "UPDATE_URL", "\"$updateUrl\"")
+        manifestPlaceholders["cleartext"] = updateUrl.startsWith("http:")
     }
 
     // One small APK per processor type. Nearly all current phones are arm64-v8a.
@@ -24,8 +34,22 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseKey != null) create("release") {
+            storeFile = file(releaseKey)
+            storeType = "pkcs12"
+            // The key file itself is the secret, so its password adds nothing.
+            storePassword = "taptranslate"
+            keyAlias = "taptranslate"
+            keyPassword = "taptranslate"
+        }
+    }
+
+    buildFeatures { buildConfig = true }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

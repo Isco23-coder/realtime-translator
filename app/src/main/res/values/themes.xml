@@ -3,6 +3,7 @@
     <color name="ink">#1B1B1B</color>
     <color name="muted">#4A4A46</color>
     <color name="marker">#FFD93B</color>
+    <color name="alert">#D6321A</color>
     <color name="ready">#17614F</color>
 
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">

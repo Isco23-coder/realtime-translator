@@ -2,6 +2,8 @@ package app.taptranslate
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.MotionEvent
@@ -18,6 +20,7 @@ class BubbleView(
     enum class State { IDLE, BUSY, SHOWING }
 
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
     private var lastX = 0f
     private var lastY = 0f
     private var dragging = false
@@ -27,6 +30,23 @@ class BubbleView(
         textSize = 19f
         typeface = Typeface.DEFAULT_BOLD
         setState(State.IDLE)
+    }
+
+    /** A dot in the corner that says an update is waiting. */
+    var showsDot = false
+        set(value) {
+            if (field != value) invalidate()
+            field = value
+        }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        if (!showsDot) return
+        val r = width / 8f
+        dot.color = context.getColor(android.R.color.white)
+        canvas.drawCircle(width - r, r, r, dot)
+        dot.color = context.getColor(R.color.alert)
+        canvas.drawCircle(width - r, r, r * 0.75f, dot)
     }
 
     fun setState(state: State) {

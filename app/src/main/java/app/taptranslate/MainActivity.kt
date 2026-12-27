@@ -40,6 +40,9 @@ class MainActivity : Activity() {
                 TranslatorService.instance?.applyBubbleSetting()
             }
         }
+        find<Button>(R.id.update_button).setOnClickListener { Updater.install(this) }
+        find<Button>(R.id.check_button).setOnClickListener { Updater.check(this) }
+        if (savedInstanceState == null) Updater.check(this)
         find<Button>(R.id.turn_off).setOnClickListener {
             TranslatorService.instance?.disableSelf()
             showService(false)
@@ -49,16 +52,19 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         TranslatorService.onChange = ::refresh
+        Updater.onChange = ::showUpdate
         refresh()
     }
 
     override fun onPause() {
         TranslatorService.onChange = null
+        Updater.onChange = null
         super.onPause()
     }
 
     private fun refresh() {
         showService(TranslatorService.instance != null)
+        showUpdate()
         showModel()
         if (model == Model.DOWNLOADING) return
         ThaiModel.isReady().addOnSuccessListener(this) { ready ->
@@ -87,6 +93,34 @@ class MainActivity : Activity() {
         )
         find<Button>(R.id.model_button).visible(model == Model.MISSING || model == Model.FAILED)
         find<View>(R.id.model_state).visible(model == Model.READY)
+    }
+
+    private fun showUpdate() {
+        val update = Updater.available(this)
+        val state = Updater.state
+        val working = state == Updater.State.DOWNLOADING || state == Updater.State.INSTALLING
+        find<View>(R.id.update_row).visible(update != null)
+        if (update != null) {
+            find<TextView>(R.id.update_title).text = getString(R.string.update_title, update.versionName)
+            find<TextView>(R.id.update_body).text = when (state) {
+                Updater.State.DOWNLOADING -> getString(R.string.update_downloading, Updater.percent)
+                Updater.State.INSTALLING -> getString(R.string.update_installing)
+                Updater.State.INSTALL_FAILED -> getString(R.string.update_failed)
+                else -> update.notes.ifBlank { getString(R.string.update_default_notes) }
+            }
+            find<View>(R.id.update_button).visible(!working)
+        }
+        find<TextView>(R.id.version).text = getString(
+            when {
+                state == Updater.State.CHECKING -> R.string.version_checking
+                state == Updater.State.CHECK_FAILED -> R.string.version_check_failed
+                update != null -> R.string.version_old
+                Settings.lastUpdateCheck(this) > 0 -> R.string.version_latest
+                else -> R.string.version_old
+            },
+            BuildConfig.VERSION_NAME
+        )
+        TranslatorService.instance?.showUpdateDot()
     }
 
     private fun showService(on: Boolean) {

@@ -128,6 +128,7 @@ class TranslatorService : AccessibilityService() {
             return
         }
         overlay?.show(result, screen)
+        Updater.checkDaily(this)
         setState(BubbleView.State.SHOWING)
     }
 
@@ -143,6 +144,7 @@ class TranslatorService : AccessibilityService() {
         state = new
         bubble?.setState(new)
         val isIdle = new == BubbleView.State.IDLE
+        if (isIdle) showUpdateDot()
         if (wasIdle != isIdle) listenForScreenChanges(!isIdle)
     }
 
@@ -171,6 +173,11 @@ class TranslatorService : AccessibilityService() {
             it.setOnLongClickListener { openApp(); true }
             windowManager.addView(it, bubbleParams)
         }
+        showUpdateDot()
+    }
+
+    fun showUpdateDot() {
+        bubble?.showsDot = Updater.available(this) != null
     }
 
     private fun removeViews() {
