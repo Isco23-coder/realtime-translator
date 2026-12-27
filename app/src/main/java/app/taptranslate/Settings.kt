@@ -10,6 +10,11 @@ object Settings {
     fun setShowBubble(context: Context, show: Boolean) =
         prefs(context).edit().putBoolean("bubble", show).apply()
 
+    fun encryptedKey(context: Context): String? = prefs(context).getString("geminiKey", null)
+
+    fun setEncryptedKey(context: Context, value: String?) =
+        prefs(context).edit().putString("geminiKey", value).apply()
+
     fun updateJson(context: Context): String? = prefs(context).getString("update", null)
 
     fun lastUpdateCheck(context: Context) = prefs(context).getLong("updateChecked", 0)

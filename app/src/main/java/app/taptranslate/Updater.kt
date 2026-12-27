@@ -27,11 +27,10 @@ data class Update(
     val sha256: String,
 ) {
     companion object {
-        /** Reads update.json, which the release workflow writes. Null if there's no APK for [abis]. */
-        fun parse(json: String, abis: List<String>): Update? {
+        /** Reads update.json, which the release workflow writes. */
+        fun parse(json: String): Update {
             val root = JSONObject(json)
-            val files = root.getJSONObject("files")
-            val file = files.getJSONObject(abis.firstOrNull(files::has) ?: return null)
+            val file = root.getJSONObject("file")
             return Update(
                 root.getInt("versionCode"), root.getString("versionName"), root.optString("notes"),
                 file.getString("name"), file.getLong("size"), file.getString("sha256"),
@@ -63,7 +62,7 @@ object Updater {
 
     /** A newer version found by an earlier check. */
     fun available(context: Context): Update? = Settings.updateJson(context)
-        ?.let { runCatching { Update.parse(it, abis()) }.getOrNull() }
+        ?.let { runCatching { Update.parse(it) }.getOrNull() }
         ?.takeIf { it.versionCode > BuildConfig.VERSION_CODE }
 
     fun checkDaily(context: Context) {
@@ -78,7 +77,7 @@ object Updater {
         thread(name = "update-check") {
             val json = attempt {
                 open("update.json").use { it.readBytes().decodeToString() }
-                    .also { Update.parse(it, abis()) }
+                    .also { Update.parse(it) }
             }
             main.post {
                 if (json != null) Settings.setUpdateJson(app, json, System.currentTimeMillis())
@@ -119,8 +118,6 @@ object Updater {
         state = new
         onChange?.invoke()
     }
-
-    private fun abis() = Build.SUPPORTED_ABIS.toList()
 
     private fun <T> attempt(block: () -> T): T? = try {
         block()

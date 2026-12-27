@@ -8,12 +8,12 @@ import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
 
-data class Translated(val thai: String, val english: String, val bounds: Rect)
+data class Translated(val english: String, val bounds: Rect)
 
 /** Draws the English over the Thai. Tap a card to see its Thai, tap anywhere else to close. */
 @SuppressLint("ViewConstructor")
 class TranslationOverlay(context: Context, private val onClose: () -> Unit) : View(context) {
-    private class Item(val source: Translated, val card: Card, var showThai: Boolean = false)
+    private class Item(val card: Card, var showThai: Boolean = false)
 
     private var items = emptyList<Item>()
     private val marker = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.marker) }
@@ -24,7 +24,7 @@ class TranslationOverlay(context: Context, private val onClose: () -> Unit) : Vi
         val sp = metrics.density * resources.configuration.fontScale
         val cards = CardLayout(screen, metrics.density, sp)
         val all = texts.map { it.bounds }
-        items = texts.map { Item(it, cards.place(it.english, it.bounds, all)) }
+        items = texts.map { Item(cards.place(it.english, it.bounds, all)) }
         contentDescription = texts.joinToString("\n") { it.english }
         visibility = VISIBLE
         invalidate()

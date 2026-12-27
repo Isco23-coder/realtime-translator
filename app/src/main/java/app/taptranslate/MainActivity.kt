@@ -1,98 +1,133 @@
 package app.taptranslate
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
+import android.widget.EditText
 import android.widget.Switch
 import android.widget.TextView
+import kotlin.concurrent.thread
+import android.provider.Settings as SystemSettings
 
 class MainActivity : Activity() {
-    private enum class Model { MISSING, DOWNLOADING, READY, FAILED }
-
-    private var model = Model.MISSING
+    private var keyMessage = 0
+    private var checkingKey = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.main)
         padForSystemBars()
 
-        find<Button>(R.id.model_button).setOnClickListener { download() }
-        find<Button>(R.id.service_button).setOnClickListener {
-            startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        find<Button>(R.id.key_get).setOnClickListener {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
         }
-        find<Button>(R.id.app_info).setOnClickListener {
+        find<Button>(R.id.key_save).setOnClickListener { saveKey() }
+        find<Button>(R.id.key_change).setOnClickListener {
+            SecretStore.clear(this)
+            keyMessage = 0
+            showKey()
+        }
+        find<Button>(R.id.overlay_button).setOnClickListener {
             startActivity(
                 Intent(
-                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    SystemSettings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.fromParts("package", packageName, null)
                 )
             )
         }
-        find<Switch>(R.id.bubble_switch).apply {
-            isChecked = Settings.showBubble(this@MainActivity)
-            setOnCheckedChangeListener { _, on ->
-                Settings.setShowBubble(this@MainActivity, on)
-                TranslatorService.instance?.applyBubbleSetting()
-            }
+        find<Switch>(R.id.bubble_switch).setOnClickListener {
+            Settings.setShowBubble(this, find<Switch>(R.id.bubble_switch).isChecked)
+            askForNotifications()
+            BubbleService.sync(this)
         }
         find<Button>(R.id.update_button).setOnClickListener { Updater.install(this) }
         find<Button>(R.id.check_button).setOnClickListener { Updater.check(this) }
         if (savedInstanceState == null) Updater.check(this)
-        find<Button>(R.id.turn_off).setOnClickListener {
-            TranslatorService.instance?.disableSelf()
-            showService(false)
-        }
     }
 
     override fun onResume() {
         super.onResume()
-        TranslatorService.onChange = ::refresh
+        BubbleService.onChange = ::showButton
         Updater.onChange = ::showUpdate
-        refresh()
+        BubbleService.sync(this)
+        showKey()
+        showButton()
+        showUpdate()
     }
 
     override fun onPause() {
-        TranslatorService.onChange = null
+        BubbleService.onChange = null
         Updater.onChange = null
         super.onPause()
     }
 
-    private fun refresh() {
-        showService(TranslatorService.instance != null)
-        showUpdate()
-        showModel()
-        if (model == Model.DOWNLOADING) return
-        ThaiModel.isReady().addOnSuccessListener(this) { ready ->
-            if (ready) model = Model.READY
-            showModel()
+    private fun saveKey() {
+        val input = find<EditText>(R.id.key_input)
+        val key = input.text.toString().trim()
+        if (key.isEmpty() || checkingKey) return
+        checkingKey = true
+        keyMessage = R.string.key_checking
+        showKey()
+        thread(name = "check-key") {
+            val problem = try {
+                Gemini(key).checkKey()
+                0
+            } catch (e: Gemini.Failure) {
+                // A key that's only over its limit is still a good key.
+                when (e.problem) {
+                    Gemini.Problem.LIMIT -> 0
+                    Gemini.Problem.BUSY -> R.string.gemini_busy
+                    else -> R.string.key_wrong
+                }
+            } catch (e: Exception) {
+                R.string.no_internet
+            }
+            runOnUiThread {
+                checkingKey = false
+                keyMessage = problem
+                if (problem == 0) {
+                    SecretStore.setKey(this, key)
+                    input.text.clear()
+                    getSystemService(InputMethodManager::class.java)
+                        .hideSoftInputFromWindow(input.windowToken, 0)
+                }
+                showKey()
+            }
         }
     }
 
-    private fun download() {
-        model = Model.DOWNLOADING
-        showModel()
-        ThaiModel.download().addOnCompleteListener(this) {
-            model = if (it.isSuccessful) Model.READY else Model.FAILED
-            showModel()
-        }
-    }
-
-    private fun showModel() {
-        find<TextView>(R.id.model_body).setText(
-            when (model) {
-                Model.MISSING -> R.string.model_missing
-                Model.DOWNLOADING -> R.string.model_downloading
-                Model.READY -> R.string.model_ready
-                Model.FAILED -> R.string.model_failed
+    private fun showKey() {
+        val saved = SecretStore.key(this) != null
+        find<View>(R.id.key_entry).visible(!saved)
+        find<View>(R.id.key_change).visible(saved)
+        find<TextView>(R.id.key_body).setText(
+            when {
+                saved -> R.string.key_saved
+                keyMessage != 0 -> keyMessage
+                else -> R.string.key_missing
             }
         )
-        find<Button>(R.id.model_button).visible(model == Model.MISSING || model == Model.FAILED)
-        find<View>(R.id.model_state).visible(model == Model.READY)
+    }
+
+    private fun showButton() {
+        val allowed = SystemSettings.canDrawOverlays(this)
+        find<TextView>(R.id.overlay_body)
+            .setText(if (allowed) R.string.overlay_on else R.string.overlay_off)
+        find<View>(R.id.overlay_button).visible(!allowed)
+        find<View>(R.id.overlay_state).visible(allowed)
+        find<Switch>(R.id.bubble_switch).apply {
+            isEnabled = allowed
+            isChecked = allowed && Settings.showBubble(context)
+        }
+        BubbleService.instance?.showUpdateDot()
     }
 
     private fun showUpdate() {
@@ -114,22 +149,21 @@ class MainActivity : Activity() {
             when {
                 state == Updater.State.CHECKING -> R.string.version_checking
                 state == Updater.State.CHECK_FAILED -> R.string.version_check_failed
-                update != null -> R.string.version_old
-                Settings.lastUpdateCheck(this) > 0 -> R.string.version_latest
-                else -> R.string.version_old
+                update == null && Settings.lastUpdateCheck(this) > 0 -> R.string.version_latest
+                else -> R.string.version_plain
             },
             BuildConfig.VERSION_NAME
         )
-        TranslatorService.instance?.showUpdateDot()
+        BubbleService.instance?.showUpdateDot()
     }
 
-    private fun showService(on: Boolean) {
-        find<TextView>(R.id.service_body).setText(if (on) R.string.service_on else R.string.service_off)
-        find<View>(R.id.service_button).visible(!on)
-        find<View>(R.id.service_state).visible(on)
-        find<View>(R.id.restricted).visible(!on && Build.VERSION.SDK_INT >= 33)
-        find<View>(R.id.turn_off).isEnabled = on
-        find<View>(R.id.turn_off).alpha = if (on) 1f else 0.4f
+    /** Optional: without it the button works, but its notification stays hidden. */
+    private fun askForNotifications() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(permission), 1)
+        }
     }
 
     /** Android 15 and later always draw apps behind the status and navigation bars. */
@@ -140,7 +174,9 @@ class MainActivity : Activity() {
         val top = header.paddingTop
         val bottom = content.paddingBottom
         find<View>(R.id.root).setOnApplyWindowInsetsListener { root, insets ->
-            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            val bars = insets.getInsets(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()
+            )
             root.setPadding(bars.left, 0, bars.right, 0)
             header.setPadding(header.paddingLeft, top + bars.top, header.paddingRight, header.paddingBottom)
             content.setPadding(content.paddingLeft, content.paddingTop, content.paddingRight, bottom + bars.bottom)

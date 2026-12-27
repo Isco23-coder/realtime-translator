@@ -7,6 +7,9 @@ plugins {
 val updateUrl = providers.gradleProperty("updateUrl")
     .getOrElse("https://github.com/Isco23-coder/realtime-translator/releases/latest/download/")
 
+val geminiUrl = providers.gradleProperty("geminiUrl")
+    .getOrElse("https://generativelanguage.googleapis.com/v1beta/")
+
 // The release key. Without it, release builds are signed with this computer's debug key.
 val releaseKey = providers.environmentVariable("SIGNING_KEYSTORE").orNull
 
@@ -19,19 +22,11 @@ android {
         minSdk = 26
         targetSdk = 36
         // Raise both for every release. Phones update when versionCode goes up.
-        versionCode = providers.gradleProperty("versionCode").getOrElse("2").toInt()
-        versionName = providers.gradleProperty("versionName").getOrElse("0.2.0")
+        versionCode = providers.gradleProperty("versionCode").getOrElse("3").toInt()
+        versionName = providers.gradleProperty("versionName").getOrElse("0.3.0")
         buildConfigField("String", "UPDATE_URL", "\"$updateUrl\"")
-        manifestPlaceholders["cleartext"] = updateUrl.startsWith("http:")
-    }
-
-    // One small APK per processor type. Nearly all current phones are arm64-v8a.
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("arm64-v8a", "armeabi-v7a", "x86_64")
-        }
+        buildConfigField("String", "GEMINI_URL", "\"$geminiUrl\"")
+        manifestPlaceholders["cleartext"] = "http:" in updateUrl + geminiUrl
     }
 
     signingConfigs {
@@ -66,9 +61,6 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
-    // On-device translation. The Thai model is downloaded on demand, not bundled.
-    implementation("com.google.mlkit:translate:17.0.3")
-
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16")
 }

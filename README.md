@@ -3,21 +3,24 @@
 An Android app that translates the Thai on your screen into English with one tap, on top of any app.
 
 1. Tap the floating **กA** button.
-2. English cards appear over the Thai text. Tap a card to see its Thai.
+2. English cards appear over the Thai text. Tap a card to see the Thai under it.
 3. Tap **✕**, or anywhere outside the cards, to close.
 
 ## How it works
 
-- An accessibility service reads the text on screen. There are no screenshots and no OCR.
-- [ML Kit](https://developers.google.com/ml-kit/language/translation) translates it on the phone. The Thai model (about 35 MB) is downloaded once from the setup screen. ML Kit may send Google usage metrics, but not the text.
-- **Battery:** it asks for no accessibility events while idle and runs no timers or background threads.
-- **Memory:** the model is loaded on tap and released after a minute without use.
+- A tap takes one picture of the screen, using Android's screen capture. Android asks for permission first, and shows a notification while the button is on.
+- [Gemini](https://ai.google.dev/gemini-api/docs) reads and translates the picture. You need your own key from Google AI Studio. It's entered in the app and stored encrypted on the phone.
+- Between taps nothing is captured, and the app runs no timers or background threads.
+
+## Privacy
+
+Every tap sends the picture of your screen to Google. On Gemini's free tier, [Google may use it to improve its products, and people may review it](https://ai.google.dev/gemini-api/terms#data-use-unpaid). Don't tap on banking, passwords or private chats. The app asks Google not to store the request for later turns, but that doesn't change those terms.
 
 ## Limits
 
-- Text inside pictures isn't read.
-- An app has to expose its text to accessibility services. Most do, some screens don't.
-- Some banking apps won't open while an accessibility service is on. Use **Turn off completely** in the app first.
+- It needs the internet, and free Gemini keys have limits per minute and per day.
+- Screens that block screenshots, such as banking apps, come out black.
+- Android 14 and later ask again each time screen capture has ended, for example after the phone locks.
 
 ## Build
 
@@ -25,9 +28,9 @@ Needs JDK 17 or later and the Android SDK (platform 36).
 
     ./gradlew assembleDebug testDebugUnitTest lintDebug
 
-APKs are written to `app/build/outputs/apk/debug`. Most phones need `app-arm64-v8a-debug.apk`:
+Then install it:
 
-    adb install app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+    adb install app/build/outputs/apk/debug/app-debug.apk
 
 ## Updates
 
@@ -43,6 +46,6 @@ Updates only work if phones can download the release without signing in, so the 
 
 To try the updater locally, build with `-PupdateUrl=http://…/`, then serve the output of `scripts/make-release.py` there.
 
-## Installing on phones with Play Protect
+## Don't add an accessibility service
 
-In some countries, Thailand included, Play Protect blocks apps that use Accessibility when they're installed from a browser, chat app or file manager.
+In some countries, Thailand included, Play Protect blocks apps that use Accessibility when they're installed from a browser, chat app or file manager. That's why this app uses screen capture.
