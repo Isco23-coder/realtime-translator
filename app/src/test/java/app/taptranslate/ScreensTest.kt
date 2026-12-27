@@ -57,6 +57,18 @@ class ScreensTest {
         assertFalse(tapped)
     }
 
+    @Test fun panelButtonsWork() {
+        val taps = mutableListOf<String>()
+        val panel = BubblePanel(activity, { taps += "off" }, { taps += "settings" }, { taps += "outside" })
+        panel.measure(0, 0)
+        panel.layout(0, 0, panel.measuredWidth, panel.measuredHeight)
+        draw(panel, "panel")
+        panel.getChildAt(0).performClick()
+        panel.getChildAt(1).performClick()
+        panel.onTouchEvent(MotionEvent.obtain(0, 0, MotionEvent.ACTION_OUTSIDE, 0f, 0f, 0))
+        assertEquals(listOf("off", "settings", "outside"), taps)
+    }
+
     @Test fun setupScreenRenders() {
         draw(activity.findViewById(R.id.root), "setup")
     }

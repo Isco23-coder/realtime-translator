@@ -42,6 +42,7 @@ class BubbleService : Service() {
     private lateinit var bubbleParams: LayoutParams
     private var bubble: BubbleView? = null
     private var overlay: TranslationOverlay? = null
+    private var panel: BubblePanel? = null
     private var state = BubbleView.State.IDLE
     private var capture: ScreenCapture? = null
     private var gemini: Gemini? = null
@@ -52,7 +53,7 @@ class BubbleService : Service() {
     /** Home and Recents: the screen under the cards is going away. */
     private val systemDialogs = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (state == BubbleView.State.SHOWING) close()
+            if (state == BubbleView.State.SHOWING) close() else closePanel()
         }
     }
 
@@ -66,8 +67,7 @@ class BubbleService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_TURN_OFF) {
-            Settings.setShowBubble(this, false)
-            stopSelf()
+            turnOff()
             return START_NOT_STICKY
         }
         try {
@@ -102,6 +102,7 @@ class BubbleService : Service() {
     }
 
     private fun onTap() {
+        if (panel != null) return closePanel()
         if (state != BubbleView.State.IDLE) return close()
         if (SecretStore.key(this) == null) {
             toast(R.string.need_key)
@@ -203,6 +204,7 @@ class BubbleService : Service() {
     }
 
     private fun close() {
+        closePanel()
         request++
         gemini?.let { thread(name = "cancel") { it.cancel() } }
         gemini = null
@@ -238,7 +240,7 @@ class BubbleService : Service() {
         snapToEdge()
         val bubble = BubbleView(this, ::drag, ::drop)
         bubble.setOnClickListener { onTap() }
-        bubble.setOnLongClickListener { openApp(); true }
+        bubble.setOnLongClickListener { showPanel(); true }
         windowManager.addView(bubble, bubbleParams)
         this.bubble = bubble
         showUpdateDot()
@@ -265,7 +267,35 @@ class BubbleService : Service() {
         overlay = null
     }
 
+    private fun showPanel() {
+        close()
+        val panel = BubblePanel(this, onTurnOff = ::turnOff, onSettings = ::openApp, onOutside = ::closePanel)
+        panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val gap = bubbleSize() / 8
+        val onRight = bubbleParams.x > metrics().widthPixels / 2
+        val params = params(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+        params.flags = params.flags or LayoutParams.FLAG_NOT_TOUCH_MODAL or
+            LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+        params.x = if (onRight) bubbleParams.x - gap - panel.measuredWidth
+        else bubbleParams.x + bubbleSize() + gap
+        params.y = bubbleParams.y + (bubbleSize() - panel.measuredHeight) / 2
+        windowManager.addView(panel, params)
+        this.panel = panel
+    }
+
+    private fun closePanel() {
+        panel?.let(windowManager::removeView)
+        panel = null
+    }
+
+    private fun turnOff() {
+        Settings.setShowBubble(this, false)
+        toast(R.string.turned_off)
+        stopSelf()
+    }
+
     private fun drag(dx: Int, dy: Int) {
+        closePanel()
         bubbleParams.x += dx
         bubbleParams.y += dy
         windowManager.updateViewLayout(bubble, bubbleParams)

@@ -22,8 +22,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Raise both for every release. Phones update when versionCode goes up.
-        versionCode = providers.gradleProperty("versionCode").getOrElse("3").toInt()
-        versionName = providers.gradleProperty("versionName").getOrElse("0.3.0")
+        versionCode = providers.gradleProperty("versionCode").getOrElse("4").toInt()
+        versionName = providers.gradleProperty("versionName").getOrElse("0.3.1")
         buildConfigField("String", "UPDATE_URL", "\"$updateUrl\"")
         buildConfigField("String", "GEMINI_URL", "\"$geminiUrl\"")
         manifestPlaceholders["cleartext"] = "http:" in updateUrl + geminiUrl

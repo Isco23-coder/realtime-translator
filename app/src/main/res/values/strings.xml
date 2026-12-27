@@ -22,12 +22,14 @@
     <string name="ready">Ready</string>
 
     <string name="bubble_title">Floating button</string>
-    <string name="bubble_body">Drag it to either side. Long-press it to come back here. Android asks before the first picture, and again after the phone locks.</string>
+    <string name="bubble_body">Drag it to either side. Hold it to turn it off or open these settings. Android asks before the first picture, and again after the phone locks.</string>
     <string name="practice_title">Try it here</string>
     <string name="practice_1">ถึงแล้วครับ รออยู่หน้าล็อบบี้</string>
     <string name="practice_2">รบกวนลงมารับหน่อยได้ไหมครับ</string>
     <string name="practice_3">ข้าวกะเพราหมูสับไข่ดาว 65 บาท</string>
     <string name="turn_off">Turn off</string>
+    <string name="settings">Settings</string>
+    <string name="turned_off">Tap Translate is off. Open the app to turn it on again.</string>
 
     <string name="update_title">Version %1$s is ready</string>
     <string name="update_default_notes">Improvements and fixes.</string>
@@ -45,7 +47,7 @@
     <string name="bubble_hide">Hide translation</string>
     <string name="no_thai">No Thai text found</string>
     <string name="need_key">Add your Gemini key first</string>
-    <string name="bad_key">Gemini didn\'t accept your key. Long-press the button to change it.</string>
+    <string name="bad_key">Gemini didn\'t accept your key. Hold the button and tap Settings to change it.</string>
     <string name="limit_reached">You\'ve reached Gemini\'s free limit. Wait a minute. If it still doesn\'t work, try tomorrow.</string>
     <string name="gemini_busy">Gemini is busy. Try again in a moment.</string>
     <string name="no_internet">Couldn\'t reach Gemini. Check your internet.</string>

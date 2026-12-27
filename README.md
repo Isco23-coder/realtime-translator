@@ -5,6 +5,7 @@ An Android app that translates the Thai on your screen into English with one tap
 1. Tap the floating **กA** button.
 2. English cards appear over the Thai text. Tap a card to see the Thai under it.
 3. Tap **✕**, or anywhere outside the cards, to close.
+4. Hold the button to turn it off or open the settings.
 
 ## How it works
 
