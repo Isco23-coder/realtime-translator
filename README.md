@@ -9,7 +9,7 @@ An Android app that translates the Thai on your screen into English with one tap
 
 ## How it works
 
-- A tap takes one picture of the screen, using Android's screen capture. Android asks for permission first, and shows a notification while the button is on.
+- Tap Translate is the phone's digital assistant app, which you choose in Android's settings. That lets a tap take one picture of the screen without screen sharing. The phone's assistant shortcut does the same.
 - [Gemini](https://ai.google.dev/gemini-api/docs) reads and translates the picture. You need your own key from Google AI Studio. It's entered in the app and stored encrypted on the phone.
 - Between taps nothing is captured, and the app runs no timers or background threads.
 
@@ -20,8 +20,9 @@ Every tap sends the picture of your screen to Google. On Gemini's free tier, [Go
 ## Limits
 
 - It needs the internet, and free Gemini keys have limits per minute and per day.
-- Screens that block screenshots, such as banking apps, come out black.
-- Android 14 and later ask again each time screen capture has ended, for example after the phone locks.
+- Screens that block screenshots, such as banking apps, can't be read.
+- A phone has one digital assistant, so Tap Translate replaces the current one, such as Gemini or Bixby.
+- It can't listen to speech. Android requires an assistant to name a speech service, and Tap Translate's always returns an error.
 
 ## Build
 
@@ -49,4 +50,4 @@ To try the updater locally, build with `-PupdateUrl=http://…/`, then serve the
 
 ## Don't add an accessibility service
 
-In some countries, Thailand included, Play Protect blocks apps that use Accessibility when they're installed from a browser, chat app or file manager. That's why this app uses screen capture.
+In some countries, Thailand included, Play Protect blocks apps that use Accessibility when they're installed from a browser, chat app or file manager. That's why this app is a digital assistant instead.

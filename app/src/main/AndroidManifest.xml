@@ -4,13 +4,8 @@
     <!-- To translate with Gemini and to download updates. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- The floating button, and the picture it takes of the screen when tapped. -->
+    <!-- The floating button. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- The app updates itself, because it isn't in an app store. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -34,32 +29,29 @@
             </intent-filter>
         </activity>
 
-        <!-- Its own task, so that the app being translated stays underneath. -->
-        <activity
-            android:name=".CaptureActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-
+        <!-- The digital assistant. Only Android can start it, and only if the user chose it. -->
         <service
-            android:name=".BubbleService"
-            android:exported="false"
-            android:foregroundServiceType="mediaProjection|specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Shows a floating button that translates the screen when the user taps it" />
-        </service>
-
-        <receiver
-            android:name=".RestartReceiver"
-            android:exported="false">
+            android:name=".AssistantService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <meta-data
+                android:name="android.voice_interaction"
+                android:resource="@xml/assistant" />
             <intent-filter>
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.service.voice.VoiceInteractionService" />
             </intent-filter>
-        </receiver>
+        </service>
+        <service
+            android:name=".PictureSessionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+        <service
+            android:name=".NoSpeechService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+            </intent-filter>
+        </service>
 
         <receiver
             android:name=".InstallReceiver"

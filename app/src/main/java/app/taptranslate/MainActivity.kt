@@ -1,9 +1,8 @@
 package app.taptranslate
 
-import android.Manifest
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -43,10 +42,10 @@ class MainActivity : Activity() {
                 )
             )
         }
+        find<Button>(R.id.assistant_button).setOnClickListener { openAssistantSettings() }
         find<Switch>(R.id.bubble_switch).setOnClickListener {
             Settings.setShowBubble(this, find<Switch>(R.id.bubble_switch).isChecked)
-            askForNotifications()
-            BubbleService.sync(this)
+            AssistantService.instance?.sync()
         }
         find<Button>(R.id.update_button).setOnClickListener { Updater.install(this) }
         find<Button>(R.id.check_button).setOnClickListener { Updater.check(this) }
@@ -55,16 +54,16 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        BubbleService.onChange = ::showButton
+        AssistantService.onChange = ::showButton
         Updater.onChange = ::showUpdate
-        BubbleService.sync(this)
+        AssistantService.instance?.sync()
         showKey()
         showButton()
         showUpdate()
     }
 
     override fun onPause() {
-        BubbleService.onChange = null
+        AssistantService.onChange = null
         Updater.onChange = null
         super.onPause()
     }
@@ -117,17 +116,36 @@ class MainActivity : Activity() {
         )
     }
 
+    /** Apps can't ask to be the assistant, so this opens the setting where the user chooses it. */
+    private fun openAssistantSettings() {
+        for (action in listOf(
+            SystemSettings.ACTION_VOICE_INPUT_SETTINGS,
+            SystemSettings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS,
+            SystemSettings.ACTION_SETTINGS,
+        )) {
+            try {
+                return startActivity(Intent(action))
+            } catch (_: ActivityNotFoundException) {
+            }
+        }
+    }
+
     private fun showButton() {
         val allowed = SystemSettings.canDrawOverlays(this)
         find<TextView>(R.id.overlay_body)
             .setText(if (allowed) R.string.overlay_on else R.string.overlay_off)
         find<View>(R.id.overlay_button).visible(!allowed)
         find<View>(R.id.overlay_state).visible(allowed)
+        val chosen = AssistantService.isChosen(this)
+        find<TextView>(R.id.assistant_body)
+            .setText(if (chosen) R.string.assistant_on else R.string.assistant_off)
+        find<View>(R.id.assistant_button).visible(!chosen)
+        find<View>(R.id.assistant_state).visible(chosen)
         find<Switch>(R.id.bubble_switch).apply {
-            isEnabled = allowed
-            isChecked = allowed && Settings.showBubble(context)
+            isEnabled = allowed && chosen
+            isChecked = isEnabled && Settings.showBubble(context)
         }
-        BubbleService.instance?.showUpdateDot()
+        AssistantService.instance?.showUpdateDot()
     }
 
     private fun showUpdate() {
@@ -154,16 +172,7 @@ class MainActivity : Activity() {
             },
             BuildConfig.VERSION_NAME
         )
-        BubbleService.instance?.showUpdateDot()
-    }
-
-    /** Optional: without it the button works, but its notification stays hidden. */
-    private fun askForNotifications() {
-        if (Build.VERSION.SDK_INT < 33) return
-        val permission = Manifest.permission.POST_NOTIFICATIONS
-        if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(permission), 1)
-        }
+        AssistantService.instance?.showUpdateDot()
     }
 
     /** Android 15 and later always draw apps behind the status and navigation bars. */

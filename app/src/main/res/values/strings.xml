@@ -18,11 +18,15 @@
     <string name="overlay_title">Show over other apps</string>
     <string name="overlay_off">Lets the button float on top of your apps. Find Tap Translate in the list and turn it on.</string>
     <string name="overlay_on">The button can float on top of your apps.</string>
+    <string name="assistant_title">Digital assistant</string>
+    <string name="assistant_off">Lets a tap read the screen, without screen sharing. Choose Tap Translate as the digital assistant app, and keep the screenshot option on. It replaces your current assistant.</string>
+    <string name="assistant_on">Tap Translate can read the screen when you tap.</string>
+    <string name="choose">Choose</string>
     <string name="allow">Allow</string>
     <string name="ready">Ready</string>
 
     <string name="bubble_title">Floating button</string>
-    <string name="bubble_body">Drag it to either side. Hold it to turn it off or open these settings. Android asks before the first picture, and again after the phone locks.</string>
+    <string name="bubble_body">Drag it to either side. Hold it to turn it off or open these settings.</string>
     <string name="practice_title">Try it here</string>
     <string name="practice_1">ถึงแล้วครับ รออยู่หน้าล็อบบี้</string>
     <string name="practice_2">รบกวนลงมารับหน่อยได้ไหมครับ</string>
@@ -52,8 +56,5 @@
     <string name="gemini_busy">Gemini is busy. Try again in a moment.</string>
     <string name="no_internet">Couldn\'t reach Gemini. Check your internet.</string>
     <string name="translate_failed">Translation failed. Try again.</string>
-    <string name="capture_failed">Couldn\'t take a picture of the screen. Try again.</string>
-
-    <string name="notification_title">Tap Translate is on</string>
-    <string name="notification_body">Tap the floating button to translate your screen.</string>
+    <string name="capture_failed">Couldn\'t read this screen. Check that screenshots are on in the phone\'s digital assistant settings.</string>
 </resources>

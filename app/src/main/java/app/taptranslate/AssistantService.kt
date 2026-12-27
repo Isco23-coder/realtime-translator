@@ -1,26 +1,21 @@
 package app.taptranslate
 
 import android.annotation.SuppressLint
-import android.app.Activity
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
-import android.app.Service
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.graphics.Rect
-import android.media.projection.MediaProjectionManager
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
-import android.os.IBinder
 import android.os.Looper
+import android.service.voice.VoiceInteractionService
+import android.service.voice.VoiceInteractionSession
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Gravity
@@ -34,9 +29,11 @@ import android.provider.Settings as SystemSettings
 /**
  * Owns the floating button and does the work when it's tapped.
  *
+ * It's the phone's digital assistant, which is what lets it take a picture of the screen without
+ * screen sharing. Android keeps the assistant running, so there's no notification either.
  * Between taps it's one small static view: no timers, wake locks, threads or screen drawing.
  */
-class BubbleService : Service() {
+class AssistantService : VoiceInteractionService() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var windowManager: WindowManager
     private lateinit var bubbleParams: LayoutParams
@@ -44,8 +41,10 @@ class BubbleService : Service() {
     private var overlay: TranslationOverlay? = null
     private var panel: BubblePanel? = null
     private var state = BubbleView.State.IDLE
-    private var capture: ScreenCapture? = null
     private var gemini: Gemini? = null
+
+    /** True from asking Android for a picture until it arrives. */
+    private var waiting = false
 
     /** Changes when a request is cancelled, so that its late result is dropped. */
     private var request = 0
@@ -57,37 +56,37 @@ class BubbleService : Service() {
         }
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
-
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(WindowManager::class.java)
-        createChannel()
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_TURN_OFF) {
-            turnOff()
-            return START_NOT_STICKY
-        }
-        try {
-            goForeground(capturing = capture != null)
-            addViews()
-        } catch (e: Exception) {
-            // The permission was taken away, or Android won't allow a start right now.
-            Log.w(TAG, "Couldn't start the button", e)
-            stopSelf()
-            return START_NOT_STICKY
-        }
+    /** Android calls this when it's safe to ask for pictures. */
+    override fun onReady() {
+        super.onReady()
         instance = this
-        return START_STICKY
+        sync()
+    }
+
+    /** The user chose another assistant. */
+    override fun onShutdown() {
+        stop()
+        super.onShutdown()
     }
 
     override fun onDestroy() {
-        instance = null
-        removeViews()
-        capture?.stop()
+        stop()
         super.onDestroy()
+    }
+
+    private fun stop() {
+        if (instance === this) instance = null
+        removeViews()
+    }
+
+    /** Shows or removes the button to match the setting and permission. */
+    fun sync() {
+        if (Settings.showBubble(this)) addViews() else removeViews()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -108,63 +107,44 @@ class BubbleService : Service() {
             toast(R.string.need_key)
             return openApp()
         }
-        if (capture != null) {
-            takePicture(HIDE_BUBBLE_MS)
-        } else {
-            startActivity(
-                Intent(this, CaptureActivity::class.java).addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION
-                )
-            )
-        }
+        takePicture()
     }
 
-    fun onCaptureAnswer(resultCode: Int, data: Intent?) {
-        if (resultCode != Activity.RESULT_OK || data == null) return
-        try {
-            // This order is required: first the foreground type, then the projection.
-            goForeground(capturing = true)
-            val projection = getSystemService(MediaProjectionManager::class.java)
-                .getMediaProjection(resultCode, data)
-                ?: throw IllegalStateException("No projection")
-            capture = ScreenCapture(projection, metrics(), ::onCaptureEnded)
-        } catch (e: Exception) {
-            Log.w(TAG, "Couldn't start screen capture", e)
-            toast(R.string.capture_failed)
-            return
-        }
-        // Gives Android's question time to leave the screen.
-        takePicture(HIDE_DIALOG_MS)
-    }
-
-    /** Android ends it when the user stops it, and on Android 15 when the phone locks. */
-    private fun onCaptureEnded() {
-        capture = null
-        if (instance != null) runCatching { goForeground(capturing = false) }
-    }
-
-    private fun takePicture(delay: Long) {
+    private fun takePicture() {
         val id = ++request
+        waiting = true
         bubble?.visibility = View.INVISIBLE
         main.postDelayed({
-            val capture = capture
-            if (id != request || capture == null) {
-                bubble?.visibility = View.VISIBLE
-                return@postDelayed
-            }
-            capture.take(metrics()) { picture ->
-                bubble?.visibility = View.VISIBLE
-                when {
-                    id != request -> picture?.recycle()
-                    picture == null -> fail(R.string.capture_failed)
-                    else -> translate(id, picture)
-                }
-            }
-        }, delay)
+            // Android gives no picture unless the assistant also asks for the screen's content.
+            if (id == request) showSession(
+                Bundle(),
+                VoiceInteractionSession.SHOW_WITH_SCREENSHOT or VoiceInteractionSession.SHOW_WITH_ASSIST
+            )
+        }, HIDE_BUBBLE_MS)
+        main.postDelayed({
+            if (id == request && waiting) fail(R.string.capture_failed)
+        }, TIMEOUT_MS)
+    }
+
+    /** Also comes from the phone's assistant shortcut, even while the button is off. */
+    fun onPicture(picture: Bitmap?) {
+        if (!waiting) {
+            if (state != BubbleView.State.IDLE) return close()
+            if (!addViews()) return openApp()
+            closePanel()
+            request++
+        }
+        waiting = false
+        bubble?.visibility = View.VISIBLE
+        if (picture == null) fail(R.string.capture_failed) else translate(request, picture)
     }
 
     private fun translate(id: Int, picture: Bitmap) {
-        val key = SecretStore.key(this) ?: return fail(R.string.need_key)
+        val key = SecretStore.key(this)
+        if (key == null) {
+            fail(R.string.need_key)
+            return openApp()
+        }
         setState(BubbleView.State.BUSY)
         val screen = Rect(0, 0, picture.width, picture.height)
         val gemini = Gemini(key).also { this.gemini = it }
@@ -206,11 +186,13 @@ class BubbleService : Service() {
     private fun close() {
         closePanel()
         request++
+        waiting = false
         gemini?.let { thread(name = "cancel") { it.cancel() } }
         gemini = null
         overlay?.clear()
         bubble?.visibility = View.VISIBLE
         setState(BubbleView.State.IDLE)
+        if (!Settings.showBubble(this)) removeViews()
     }
 
     private fun setState(new: BubbleView.State) {
@@ -223,8 +205,10 @@ class BubbleService : Service() {
         bubble?.showsDot = Updater.available(this) != null
     }
 
-    private fun addViews() {
-        if (bubble != null) return
+    /** False if the app isn't allowed to show over other apps. */
+    private fun addViews(): Boolean {
+        if (bubble != null) return true
+        if (!SystemSettings.canDrawOverlays(this)) return false
         // The overlay goes in first so that the button stays above it. While GONE it has no surface.
         val overlay = TranslationOverlay(this, ::close)
         overlay.visibility = View.GONE
@@ -245,6 +229,7 @@ class BubbleService : Service() {
         this.bubble = bubble
         showUpdateDot()
         listenForHome()
+        return true
     }
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag") // The flag doesn't exist before Android 13.
@@ -259,11 +244,12 @@ class BubbleService : Service() {
     }
 
     private fun removeViews() {
+        val bubble = bubble ?: return
+        this.bubble = null
         close()
-        if (bubble != null) unregisterReceiver(systemDialogs)
-        bubble?.let(windowManager::removeView)
+        unregisterReceiver(systemDialogs)
+        windowManager.removeView(bubble)
         overlay?.let(windowManager::removeView)
-        bubble = null
         overlay = null
     }
 
@@ -291,7 +277,7 @@ class BubbleService : Service() {
     private fun turnOff() {
         Settings.setShowBubble(this, false)
         toast(R.string.turned_off)
-        stopSelf()
+        removeViews()
     }
 
     private fun drag(dx: Int, dy: Int) {
@@ -346,51 +332,13 @@ class BubbleService : Service() {
         }
     }
 
-    private fun createChannel() = getSystemService(NotificationManager::class.java)
-        .createNotificationChannel(
-            NotificationChannel(
-                CHANNEL, getString(R.string.bubble_title), NotificationManager.IMPORTANCE_LOW
-            ).apply { setShowBadge(false) }
-        )
-
-    private fun goForeground(capturing: Boolean) {
-        val open = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
-        )
-        val off = PendingIntent.getService(
-            this, 1, Intent(this, BubbleService::class.java).setAction(ACTION_TURN_OFF),
-            PendingIntent.FLAG_IMMUTABLE
-        )
-        val notification = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(R.string.notification_title))
-            .setContentText(getString(R.string.notification_body))
-            .setContentIntent(open)
-            .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, getString(R.string.turn_off), off).build())
-            .build()
-        when {
-            Build.VERSION.SDK_INT >= 34 -> startForeground(
-                1, notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
-                    if (capturing) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0
-            )
-            Build.VERSION.SDK_INT >= 29 -> startForeground(
-                1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
-            )
-            else -> startForeground(1, notification)
-        }
-    }
-
     companion object {
         private const val TAG = "TapTranslate"
-        private const val CHANNEL = "button"
-        private const val ACTION_TURN_OFF = "app.taptranslate.TURN_OFF"
         private const val HIDE_BUBBLE_MS = 120L
-        private const val HIDE_DIALOG_MS = 600L
+        private const val TIMEOUT_MS = 4000L
 
         /** The running service, or null when it's off. Main thread only. */
-        var instance: BubbleService? = null
+        var instance: AssistantService? = null
             private set(value) {
                 field = value
                 onChange?.invoke()
@@ -399,27 +347,7 @@ class BubbleService : Service() {
         /** Lets the setup screen follow [instance] while it's visible. */
         var onChange: (() -> Unit)? = null
 
-        /** Shows or removes the button to match the setting and permission. */
-        fun sync(context: Context) {
-            val service = Intent(context, BubbleService::class.java)
-            if (Settings.showBubble(context) && SystemSettings.canDrawOverlays(context)) {
-                try {
-                    context.startForegroundService(service)
-                } catch (e: IllegalStateException) {
-                    Log.w(TAG, "Android won't start the button now", e)
-                }
-            } else {
-                context.stopService(service)
-            }
-        }
-    }
-}
-
-/** Brings the button back after an update or a restart. */
-class RestartReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED ||
-            intent.action == Intent.ACTION_BOOT_COMPLETED
-        ) BubbleService.sync(context)
+        fun isChosen(context: Context) =
+            isActiveService(context, ComponentName(context, AssistantService::class.java))
     }
 }

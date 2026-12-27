@@ -44,6 +44,14 @@
         <View style="@style/Rule" android:layout_width="match_parent" android:layout_height="1.5dp" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingVertical="18dp">
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="16dp" android:orientation="vertical">
+                <TextView style="@style/RowTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/assistant_title" />
+                <TextView android:id="@+id/assistant_body" style="@style/Body" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="@string/assistant_off" />
+            </LinearLayout>
+            <TextView android:id="@+id/assistant_state" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/ready" android:textColor="@color/ready" android:textSize="15sp" android:textStyle="bold" android:visibility="gone" /><Button android:id="@+id/assistant_button" style="@style/PillButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/choose" />
+        </LinearLayout>
+        <View style="@style/Rule" android:layout_width="match_parent" android:layout_height="1.5dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingVertical="18dp">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="16dp" android:orientation="vertical">
                 <TextView style="@style/RowTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/bubble_title" />
                 <TextView android:id="@+id/bubble_body" style="@style/Body" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="@string/bubble_body" />
             </LinearLayout>
